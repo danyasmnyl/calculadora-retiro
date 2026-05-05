@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Calculadora de Retiro · Danya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --teal:    #066373;
+    --teal-d:  #044a57;
+    --teal-l:  #0a8fa6;
+    --cream:   #e0d6c6;
+    --cream-l: #f0ebe0;
+    --cream-d: #c8bba6;
+    --dark:    #0d1f24;
+    --mid:     #3a5560;
+    --white:   #fdfaf6;
+    --radius:  16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--white);
+    color: var(--dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BG texture ─────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 10%, rgba(6,99,115,.12) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 10% 80%, rgba(224,214,198,.4) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ── WRAPPER ─────────────────────────────────────────── */
+  .wrapper {
+    position: relative; z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── BADGE ───────────────────────────────────────────── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--cream); color: var(--teal);
+    font-size: 13px; font-weight: 600; letter-spacing: .04em;
+    padding: 6px 14px; border-radius: 100px;
+    margin-bottom: 28px;
+  }
+  .badge::before {
+    content: '';
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--teal-l);
+    box-shadow: 0 0 0 3px rgba(10,143,166,.25);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 3px rgba(10,143,166,.25); }
+    50%      { box-shadow: 0 0 0 7px rgba(10,143,166,.05); }
+  }
+
+  /* ── HERO ────────────────────────────────────────────── */
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 5vw, 46px);
+    line-height: 1.15;
+    color: var(--dark);
+    margin-bottom: 16px;
+  }
+  h1 em { font-style: italic; color: var(--teal); }
+
+  .subtitle {
+    font-size: clamp(15px, 2.5vw, 17px);
+    color: var(--mid);
+    line-height: 1.65;
+    max-width: 580px;
+    margin-bottom: 44px;
+  }
+
+  /* ── CARD ────────────────────────────────────────────── */
+  .card {
+    background: #fff;
+    border: 1.5px solid var(--cream);
+    border-radius: 24px;
+    padding: 40px 40px 36px;
+    box-shadow: 0 8px 40px rgba(6,99,115,.07), 0 2px 8px rgba(0,0,0,.04);
+  }
+  @media(max-width:560px){ .card { padding: 28px 20px 24px; } }
+
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--teal-l);
+    margin-bottom: 22px;
+  }
+
+  /* ── GRID ────────────────────────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:500px){ .grid-2 { grid-template-columns: 1fr; } }
+
+  /* ── FIELD ───────────────────────────────────────────── */
+  .field { display: flex; flex-direction: column; gap: 7px; }
+
+  .field label {
+    font-size: 13px; font-weight: 500; color: var(--mid);
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+  .prefix {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 15px; color: var(--teal); font-weight: 600;
+    pointer-events: none;
+  }
+
+  input[type=number], input[type=text], input[type=email], input[type=tel] {
+    width: 100%;
+    border: 1.5px solid var(--cream-d);
+    border-radius: 10px;
+    padding: 13px 14px 13px 32px;
+    font-size: 15px; font-family: 'DM Sans', sans-serif;
+    color: var(--dark);
+    background: var(--white);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    -moz-appearance: textfield;
+  }
+  input::-webkit-inner-spin-button,
+  input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 4px rgba(6,99,115,.1);
+  }
+  input.no-prefix { padding-left: 14px; }
+
+  /* ── SLIDER hint ─────────────────────────────────────── */
+  .hint { font-size: 12px; color: var(--cream-d); }
+
+  /* ── DIVIDER ─────────────────────────────────────────── */
+  .divider { border: none; border-top: 1.5px solid var(--cream); margin: 32px 0; }
+
+  /* ── BUTTON ──────────────────────────────────────────── */
+  .btn {
+    width: 100%;
+    padding: 17px 24px;
+    background: var(--teal);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px; font-weight: 600;
+    border: none; border-radius: 12px;
+    cursor: pointer;
+    transition: background .2s, transform .15s, box-shadow .2s;
+    box-shadow: 0 4px 20px rgba(6,99,115,.3);
+    letter-spacing: .02em;
+  }
+  .btn:hover {
+    background: var(--teal-d);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 28px rgba(6,99,115,.38);
+  }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  /* ── GATE MODAL ──────────────────────────────────────── */
+  .overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(6,30,36,.55);
+    backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .overlay.active { display: flex; animation: fadeIn .25s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    background: #fff;
+    border-radius: 24px;
+    padding: 40px 36px 36px;
+    max-width: 460px; width: 100%;
+    box-shadow: 0 24px 80px rgba(0,0,0,.25);
+    animation: slideUp .3s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: var(--cream-l);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; margin-bottom: 20px;
+  }
+  .modal h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px; margin-bottom: 8px;
+  }
+  .modal p {
+    font-size: 14px; color: var(--mid); margin-bottom: 28px; line-height: 1.6;
+  }
+
+  .modal .field { margin-bottom: 16px; }
+  .modal label { font-size: 13px; font-weight: 500; color: var(--mid); margin-bottom: 6px; display: block; }
+
+  /* ── RESULTS ─────────────────────────────────────────── */
+  #results {
+    display: none;
+    margin-top: 36px;
+    animation: fadeIn .4s;
+  }
+
+  .result-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 28px;
+  }
+  .result-header .avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--cream);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .result-header p { font-size: 14px; color: var(--mid); line-height: 1.5; }
+  .result-header strong { color: var(--dark); }
+
+  /* ── KPI GRID ────────────────────────────────────────── */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media(max-width:480px){ .kpi-grid { grid-template-columns: 1fr; } }
+
+  .kpi {
+    background: var(--white);
+    border: 1.5px solid var(--cream);
+    border-radius: 16px;
+    padding: 22px 20px;
+  }
+  .kpi.accent {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #fff;
+  }
+  .kpi.wide { grid-column: 1 / -1; }
+
+  .kpi-label {
+    font-size: 11px; font-weight: 600; letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--cream-d);
+    margin-bottom: 8px;
+  }
+  .kpi.accent .kpi-label { color: rgba(255,255,255,.65); }
+
+  .kpi-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--dark);
+    line-height: 1;
+  }
+  .kpi.accent .kpi-value { color: #fff; }
+
+  .kpi-sub { font-size: 12px; color: var(--mid); margin-top: 5px; }
+  .kpi.accent .kpi-sub { color: rgba(255,255,255,.7); }
+
+  /* ── GAP BAR ─────────────────────────────────────────── */
+  .gap-bar-wrap { margin-bottom: 20px; }
+  .gap-bar-labels {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--mid); margin-bottom: 6px;
+  }
+  .gap-bar-bg {
+    height: 12px; border-radius: 100px;
+    background: var(--cream);
+    overflow: hidden;
+  }
+  .gap-bar-fill {
+    height: 100%; border-radius: 100px;
+    background: linear-gradient(90deg, var(--teal-l), var(--teal));
+    transition: width 1.2s cubic-bezier(.22,1,.36,1);
+    width: 0%;
+  }
+
+  /* ── CTA BOX ─────────────────────────────────────────── */
+  .cta-box {
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-d) 100%);
+    border-radius: 20px;
+    padding: 28px 28px 24px;
+    color: #fff;
+    margin-top: 20px;
+  }
+  .cta-box p {
+    font-size: 16px; font-weight: 500; line-height: 1.6;
+    margin-bottom: 20px;
+  }
+  .cta-box .btn-wa {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: #25D366;
+    color: #fff;
+    padding: 14px 22px;
+    border-radius: 12px;
+    font-weight: 600; font-size: 15px;
+    text-decoration: none;
+    transition: background .2s, transform .15s;
+    box-shadow: 0 4px 18px rgba(37,211,102,.35);
+  }
+  .cta-box .btn-wa:hover { background: #1eb856; transform: translateY(-1px); }
+  .cta-box .btn-wa svg { flex-shrink: 0; }
+
+  /* ── DISCLAIMER ──────────────────────────────────────── */
+  .disclaimer {
+    font-size: 11px; color: var(--cream-d); margin-top: 24px; line-height: 1.6; text-align: center;
+  }
+
+  /* ── SUCCESS msg ─────────────────────────────────────── */
+  .toast {
+    display: none; align-items: center; gap: 10px;
+    background: #e6f9f0; border: 1.5px solid #a3e4c1;
+    color: #1a7a47; border-radius: 10px;
+    padding: 12px 16px; font-size: 13px; font-weight: 500;
+    margin-bottom: 20px;
+  }
+  .toast.show { display: flex; }
+
+  /* ── ERROR ───────────────────────────────────────────── */
+  .err { font-size: 12px; color: #c0392b; margin-top: 4px; display: none; }
+  .err.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- HERO -->
+  <div class="badge">Diagnóstico gratuito · 2 minutos</div>
+
+  <h1>¿Cuánto necesitas para<br><em>retirarte como vives hoy?</em></h1>
+
+  <p class="subtitle">Ingresa 4 datos. Te digo cuánto necesitarías ahorrar — y cuánto te falta para llegar ahí. Sin tecnicismos. Sin compromisos.</p>
+
+  <!-- MAIN CARD -->
+  <div class="card">
+
+    <p class="section-label">Tus datos financieros</p>
+
+    <div class="grid-2">
+
+      <div class="field">
+        <label for="ingreso">Ingreso mensual actual</label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input id="ingreso" type="number" placeholder="20,000" min="0"/>
+        </div>
+        <span class="err" id="err-ingreso">Ingresa un ingreso válido</span>
+      </div>
+
+      <div class="field">
+        <label for="ahorro">Lo que puedes ahorrar al mes</label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input id="ahorro" type="number" placeholder="3,000" min="0"/>
+        </div>
+        <span class="err" id="err-ahorro">Ingresa un monto de ahorro</span>
+      </div>
+
+      <div class="field">
+        <label for="edad">Tu edad actual</label>
+        <div class="input-wrap">
+          <input id="edad" type="number" class="no-prefix" placeholder="35" min="18" max="80"/>
+        </div>
+        <span class="err" id="err-edad">Edad entre 18 y 80 años</span>
+      </div>
+
+      <div class="field">
+        <label for="edadRetiro">Edad de retiro deseada</label>
+        <div class="input-wrap">
+          <input id="edadRetiro" type="number" class="no-prefix" placeholder="65" min="30" max="90"/>
+        </div>
+        <span class="err" id="err-edadRetiro">Edad de retiro mayor a la actual</span>
+      </div>
+
+    </div>
+
+    <hr class="divider"/>
+
+    <button class="btn" id="btnCalcular" onclick="iniciarCalculo()">
+      Ver mi diagnóstico →
+    </button>
+
+  </div><!-- /card -->
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="card">
+
+      <div class="toast" id="toast">
+        <span>✓</span> Diagnóstico generado. ¡Mucha suerte, <span id="toastNombre"></span>!
+      </div>
+
+      <div class="result-header">
+        <div class="avatar">📋</div>
+        <p>Diagnóstico de retiro para <strong id="resNombre">—</strong><br>
+          <span id="resResumen" style="font-size:13px;color:var(--mid)"></span>
+        </p>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi accent wide">
+          <div class="kpi-label">Fondo total que necesitas al retirarte</div>
+          <div class="kpi-value" id="resMeta">—</div>
+          <div class="kpi-sub">para mantener tu nivel de vida actual durante 20 años</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Con tu ahorro actual lograrías</div>
+          <div class="kpi-value" id="resAcumulas">—</div>
+          <div class="kpi-sub" id="resAcumulasSub">acumulado al retirarte</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Brecha a cubrir</div>
+          <div class="kpi-value" id="resBrecha">—</div>
+          <div class="kpi-sub" id="resBrechaSub">—</div>
+        </div>
+      </div>
+
+      <!-- PROGRESS BAR -->
+      <div class="gap-bar-wrap">
+        <div class="gap-bar-labels">
+          <span>Lo que acumularías</span>
+          <span id="barPct">0%</span>
+        </div>
+        <div class="gap-bar-bg">
+          <div class="gap-bar-fill" id="barFill"></div>
+        </div>
+        <div style="font-size:12px;color:var(--mid);margin-top:6px;" id="barLabel"></div>
+      </div>
+
+      <!-- CTA -->
+      <div class="cta-box">
+        <p>Yo te ayudo a que lo logres — agenda una asesoría y te ayudo a crear un plan de ahorro y protección.</p>
+        <a class="btn-wa" id="waLink" href="#" target="_blank" rel="noopener">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.138.563 4.144 1.548 5.878L.057 23.41a.75.75 0 0 0 .919.91l5.62-1.469A11.955 11.955 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.731 9.731 0 0 1-4.97-1.368l-.356-.212-3.688.964.984-3.595-.232-.371A9.712 9.712 0 0 1 2.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z"/></svg>
+          Hablar con Danya
+        </a>
+      </div>
+
+      <p class="disclaimer">Cálculo estimado con tasa de rendimiento anual compuesta. Los resultados son orientativos, no constituyen asesoría financiera formal.</p>
+
+    </div>
+  </div><!-- /results -->
+
+</div><!-- /wrapper -->
+
+<!-- GATE MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-icon">🔐</div>
+    <h2>Casi listo</h2>
+    <p>Ingresa tus datos para ver tu diagnóstico personalizado. No spam, solo tu resultado.</p>
+
+    <div class="field">
+      <label for="gNombre">Nombre completo *</label>
+      <input id="gNombre" type="text" class="no-prefix" placeholder="Tu nombre"/>
+      <span class="err" id="err-gNombre">Por favor ingresa tu nombre</span>
+    </div>
+    <div class="field">
+      <label for="gTel">Teléfono *</label>
+      <input id="gTel" type="tel" class="no-prefix" placeholder="81 1234 5678"/>
+      <span class="err" id="err-gTel">Ingresa un teléfono válido</span>
+    </div>
+    <div class="field" style="margin-bottom:24px;">
+      <label for="gEmail">Correo electrónico *</label>
+      <input id="gEmail" type="email" class="no-prefix" placeholder="correo@ejemplo.com"/>
+      <span class="err" id="err-gEmail">Ingresa un correo válido</span>
+    </div>
+
+    <button class="btn" id="btnVer" onclick="revelarResultados()">Ver mi diagnóstico completo</button>
+  </div>
+</div>
+
+<script>
+/* ─── CONFIG ────────────────────────────────────────────── */
+const TASA_ANUAL    = 0.0395;           // oculta al usuario
+const WA_NUMBER     = '5218112560692'; // con código de país, sin +
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwE6qpshPzvVnxjre6EcPtHPDiQrFYHs_Fe8LJUR58eY0TY60nD9qf2IpiYJtJ61p7gxA/exec';
+
+/* ─── STATE ─────────────────────────────────────────────── */
+let calcData = {};
+
+/* ─── FORMATTERS ─────────────────────────────────────────── */
+const fmt = n => '$' + Math.round(n).toLocaleString('es-MX');
+
+/* ─── VALIDACIÓN PRINCIPAL ───────────────────────────────── */
+function iniciarCalculo() {
+  const ingreso     = parseFloat(document.getElementById('ingreso').value);
+  const ahorro      = parseFloat(document.getElementById('ahorro').value);
+  const edad        = parseInt(document.getElementById('edad').value);
+  const edadRetiro  = parseInt(document.getElementById('edadRetiro').value);
+
+  let ok = true;
+  const show = (id, cond) => {
+    document.getElementById(id).classList.toggle('show', !cond);
+    if (!cond) ok = false;
+  };
+
+  show('err-ingreso',    ingreso > 0);
+  show('err-ahorro',     ahorro >= 0 && !isNaN(ahorro));
+  show('err-edad',       edad >= 18 && edad <= 80);
+  show('err-edadRetiro', edadRetiro > edad && edadRetiro <= 90);
+
+  if (!ok) return;
+
+  const anios      = edadRetiro - edad;
+  const tasaMens   = TASA_ANUAL / 12;
+  const meses      = anios * 12;
+
+  /* Fondo necesario: 20 años × 12 × ingreso mensual (valor presente simplificado) */
+  const fondoMeta  = ingreso * 12 * 20;
+
+  /* Futuro del ahorro mensual con interés compuesto */
+  let acumula = 0;
+  if (tasaMens > 0) {
+    acumula = ahorro * ((Math.pow(1 + tasaMens, meses) - 1) / tasaMens);
+  } else {
+    acumula = ahorro * meses;
+  }
+
+  const brecha     = Math.max(0, fondoMeta - acumula);
+  const pct        = Math.min(100, (acumula / fondoMeta) * 100);
+
+  /* Ahorro mensual extra necesario para cerrar brecha */
+  let extraMens = 0;
+  if (brecha > 0 && meses > 0 && tasaMens > 0) {
+    extraMens = brecha / ((Math.pow(1 + tasaMens, meses) - 1) / tasaMens);
+  } else if (brecha > 0) {
+    extraMens = brecha / meses;
+  }
+
+  calcData = { ingreso, ahorro, edad, edadRetiro, anios, fondoMeta, acumula, brecha, pct, extraMens };
+  document.getElementById('overlay').classList.add('active');
+}
+
+/* ─── REVEAL ─────────────────────────────────────────────── */
+function revelarResultados() {
+  const nombre = document.getElementById('gNombre').value.trim();
+  const tel    = document.getElementById('gTel').value.trim();
+  const email  = document.getElementById('gEmail').value.trim();
+
+  let ok = true;
+  const show = (id, cond) => {
+    document.getElementById(id).classList.toggle('show', !cond);
+    if (!cond) ok = false;
+  };
+
+  show('err-gNombre', nombre.length >= 2);
+  show('err-gTel',    tel.length >= 8);
+  show('err-gEmail',  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+
+  if (!ok) return;
+
+  /* Cerrar modal */
+  document.getElementById('overlay').classList.remove('active');
+
+  /* Poblar resultados */
+  const { ingreso, ahorro, edad, edadRetiro, anios, fondoMeta, acumula, brecha, pct, extraMens } = calcData;
+
+  document.getElementById('resNombre').textContent  = nombre;
+  document.getElementById('resResumen').textContent =
+    `${edad} años · retiro a los ${edadRetiro} · ${anios} años para lograrlo`;
+
+  document.getElementById('resMeta').textContent    = fmt(fondoMeta);
+  document.getElementById('resAcumulas').textContent = fmt(acumula);
+  document.getElementById('resAcumulasSub').textContent =
+    `ahorrando ${fmt(ahorro)}/mes durante ${anios} años`;
+
+  if (brecha > 0) {
+    document.getElementById('resBrecha').textContent    = fmt(brecha);
+    document.getElementById('resBrechaSub').textContent =
+      `necesitarías ahorrar ${fmt(extraMens)} más al mes`;
+  } else {
+    document.getElementById('resBrecha').textContent    = '¡Lo logras! 🎉';
+    document.getElementById('resBrechaSub').textContent  = 'Tu plan de ahorro actual es suficiente';
+  }
+
+  document.getElementById('barPct').textContent  = Math.round(pct) + '%';
+  document.getElementById('barLabel').textContent =
+    pct >= 100
+      ? '✓ Tu ahorro cubre el 100% del fondo necesario'
+      : `Tu ahorro cubre el ${Math.round(pct)}% del fondo. Te falta el ${Math.round(100-pct)}%.`;
+
+  /* Barra animada */
+  document.getElementById('results').style.display = 'block';
+  setTimeout(() => {
+    document.getElementById('barFill').style.width = pct + '%';
+  }, 100);
+
+  /* WhatsApp link */
+  const msg = encodeURIComponent(
+    `Hola Danya, acabo de hacer mi diagnóstico de retiro.\n` +
+    `• Ingreso: ${fmt(ingreso)}/mes\n` +
+    `• Años para retirarme: ${anios}\n` +
+    `• Fondo meta: ${fmt(fondoMeta)}\n` +
+    `• Acumularía: ${fmt(acumula)}\n` +
+    `• Brecha: ${brecha > 0 ? fmt(brecha) : 'ninguna'}\n` +
+    `Me gustaría agendar una asesoría.`
+  );
+  document.getElementById('waLink').href = `https://wa.me/${WA_NUMBER}?text=${msg}`;
+
+  /* Toast */
+  document.getElementById('toastNombre').textContent = nombre.split(' ')[0];
+  document.getElementById('toast').classList.add('show');
+
+  /* Scroll */
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  /* Enviar a Google Sheets */
+  enviarASheets({ nombre, tel, email, ingreso, ahorro, edad, edadRetiro, anios, fondoMeta, acumula, brecha, extraMens });
+}
+
+/* ─── GOOGLE SHEETS via Apps Script ─────────────────────── */
+function enviarASheets(data) {
+  if (APPS_SCRIPT_URL === 'PEGA_AQUI_TU_URL_DE_APPS_SCRIPT') {
+    console.log('⚠️ Apps Script URL no configurada. Datos:', data);
+    return;
+  }
+  const body = {
+    nombre: data.nombre,
+    telefono: data.tel,
+    email: data.email,
+    ingresoMensual: data.ingreso,
+    ahorroMensual: data.ahorro,
+    edadActual: data.edad,
+    edadRetiro: data.edadRetiro,
+    aniosParaRetiro: data.anios,
+    fondoNecesario: Math.round(data.fondoMeta),
+    acumularia: Math.round(data.acumula),
+    brecha: Math.round(data.brecha),
+    ahorroExtraNecesario: Math.round(data.extraMens),
+    fecha: new Date().toLocaleString('es-MX')
+  };
+
+  fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors', // Apps Script no retorna CORS headers en POST
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).catch(err => console.warn('Apps Script error:', err));
+}
+
+/* ─── Cerrar overlay con ESC ─────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('overlay').classList.remove('active');
+});
+</script>
+</body>
+</html>
